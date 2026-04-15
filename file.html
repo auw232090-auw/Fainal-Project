@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Smart Task Tracker</title>
+
+  
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #60a5fa, #a78bfa);
+      display: flex;
+      justify-content: center;
+      padding-top: 40px;
+    }
+
+    .app {
+      background: white;
+      padding: 25px;
+      border-radius: 20px;
+      width: 450px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    h2 {
+      text-align: center;
+      color: #4f46e5;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      margin-bottom: 10px;
+    }
+
+    button {
+      padding: 8px 10px;
+      border: none;
+      border-radius: 10px;
+      background: #4f46e5;
+      color: white;
+      cursor: pointer;
+    }
+
+    ul {
+      padding: 0;
+    }
+
+    li {
+      list-style: none;
+      background: #f3f4f6;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 10px;
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btns {
+      margin-top: 8px;
+      display: flex;
+      gap: 5px;
+    }
+
+    .start { background: green; }
+    .pause { background: orange; }
+    .stop { background: red; }
+    .delete { background: black; }
+
+    .timer {
+      font-size: 12px;
+      color: gray;
+      margin-top: 5px;
+    }
+
+    .done {
+      text-decoration: line-through;
+      color: green;
+    }
+
+    .history {
+      margin-top: 25px;
+      padding-top: 10px;
+      border-top: 2px solid #ddd;
+    }
+
+    .history h3 {
+      color: #111;
+    }
+
+    .history-item {
+      background: #eef2ff;
+      padding: 8px;
+      border-radius: 10px;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+
+    .doneAllBtn {
+      margin-top: 10px;
+      width: 100%;
+      background: #111;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="app">
+  <h2>🚀 Smart Task Tracker</h2>
+
+  <input id="taskInput" placeholder="Enter your task...">
+  <button onclick="addTask()">Add Task</button>
+
+  <button class="doneAllBtn" onclick="markAllDone()">✔ Mark All Done</button>
+
+  <ul id="list"></ul>
+
+  <div class="history">
+    <h3>📜 Previous Work</h3>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<script>
+
+let history = [];
+
+function celebrate() {
+  let duration = 2 * 1000;
+  let end = Date.now() + duration;
+
+  (function frame() {
+    confetti({
+      particleCount: 5,
+      spread: 70,
+      origin: { y: 0.6 }
+    });
+
+    if (Date.now() < end) {
+      requestAnimationFrame(frame);
+    }
+  })();
+
+  alert("🎉 All Tasks Completed!");
+}
+
+function checkAllDone() {
+  let tasks = document.querySelectorAll("li span");
+  let allDone = true;
+
+  tasks.forEach(t => {
+    if (!t.classList.contains("done")) {
+      allDone = false;
+    }
+  });
+
+  if (allDone && tasks.length > 0) {
+    celebrate();
+  }
+}
+
+function addTask() {
+  let input = document.getElementById("taskInput");
+  if (input.value.trim() === "") return;
+
+  let li = document.createElement("li");
+
+  let top = document.createElement("div");
+  top.className = "top";
+
+  let title = document.createElement("span");
+  title.innerText = input.value;
+
+  let timer = document.createElement("div");
+  timer.className = "timer";
+  timer.innerText = "Not started";
+
+  let totalSeconds = 0;
+  let interval = null;
+  let startTime = null;
+
+  
+  let startBtn = document.createElement("button");
+  startBtn.innerText = "Start";
+  startBtn.className = "start";
+
+  
+  let pauseBtn = document.createElement("button");
+  pauseBtn.innerText = "Pause";
+  pauseBtn.className = "pause";
+
+  
+  let stopBtn = document.createElement("button");
+  stopBtn.innerText = "Stop";
+  stopBtn.className = "stop";
+
+  
+  let delBtn = document.createElement("button");
+  delBtn.innerText = "Delete";
+  delBtn.className = "delete";
+
+  let btns = document.createElement("div");
+  btns.className = "btns";
+
+  btns.append(startBtn, pauseBtn, stopBtn, delBtn);
+
+  
+  startBtn.onclick = function () {
+    if (interval) return;
+
+    startTime = new Date();
+
+    interval = setInterval(() => {
+      totalSeconds++;
+
+      let m = Math.floor(totalSeconds / 60);
+      let s = totalSeconds % 60;
+
+      timer.innerText = `Running: ${m}m ${s}s`;
+    }, 1000);
+  };
+
+  
+  pauseBtn.onclick = function () {
+    clearInterval(interval);
+    interval = null;
+    timer.innerText += " ⏸ Paused";
+  };
+
+  stopBtn.onclick = function () {
+    clearInterval(interval);
+    interval = null;
+
+    let endTime = new Date();
+
+    let m = Math.floor(totalSeconds / 60);
+    let s = totalSeconds % 60;
+
+    title.classList.add("done");
+
+    let record = {
+      task: title.innerText,
+      start: startTime ? startTime.toLocaleTimeString() : "N/A",
+      end: endTime.toLocaleTimeString(),
+      time: `${m}m ${s}s`
+    };
+
+    history.push(record);
+    updateHistory();
+
+    timer.innerText =
+      `✔ Done | ${record.start} → ${record.end} | ${record.time}`;
+
+    checkAllDone();
+  };
+
+  
+  delBtn.onclick = function () {
+    clearInterval(interval);
+    li.remove();
+    checkAllDone();
+  };
+
+  top.appendChild(title);
+
+  li.appendChild(top);
+  li.appendChild(timer);
+  li.appendChild(btns);
+
+  document.getElementById("list").appendChild(li);
+
+  input.value = "";
+}
+
+function markAllDone() {
+  let items = document.querySelectorAll("li span");
+
+  items.forEach(i => {
+    i.classList.add("done");
+  });
+
+  checkAllDone();
+}
+
+function updateHistory() {
+  let box = document.getElementById("historyList");
+  box.innerHTML = "";
+
+  history.forEach(h => {
+    let div = document.createElement("div");
+    div.className = "history-item";
+
+    div.innerText =
+      `📌 ${h.task} | ${h.start} → ${h.end} | ${h.time}`;
+
+    box.appendChild(div);
+  });
+}
+
+</script>
+
+</body>
+</html>
